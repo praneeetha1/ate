@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { useApp } from '../context/AppContext'
+import { useMeals } from '../context/MealsContext'
+import { addDays } from '../utils/days'
+import { keyFromText, keyToText, resolveRecipe } from '../utils/recipe'
 import { formatRecipeTime } from '../utils/formatTime'
 import Icon from './Icon'
 import DietMark from './DietMark'
@@ -21,21 +25,42 @@ const today = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60
  * The pick is stable for the day (no reshuffle on every visit); the dice
  * deals another one in place, so you can see it before committing to it.
  */
+/** How many days back a cooked recipe is kept out of the random pick. */
+const RECENT_DAYS = 5
+
 export default function HomeHero({ recipes, onOpen, action }) {
   const profile = useAuth()?.profile
+  const { userRecipes } = useApp()
+  const { meals, today: day } = useMeals()
   const meal = mealNow(new Date().getHours())
 
+  // Something planned for today and not yet cooked wins over a random pick:
+  // the plan is the answer to "what's for dinner", so Home shouldn't ask again.
+  const planned = useMemo(() => {
+    const m = meals.find(x => x.day === day && !x.cooked)
+    if (!m) return null
+    const key = keyFromText(m.recipe_key)
+    const r = resolveRecipe(key, userRecipes)
+    return r && !r.hidden ? { r, i: key } : null
+  }, [meals, day, userRecipes])
+
   const pool = useMemo(() => {
-    const withPic = recipes.filter(({ r }) => r.image)
+    const since = addDays(day, -RECENT_DAYS)
+    const recent = new Set(meals.filter(m => m.cooked && m.day >= since).map(m => m.recipe_key))
+    const fresh = recipes.filter(({ i }) => !recent.has(keyToText(i)))
+    // Only skip recent meals when something else is left to suggest.
+    const base = fresh.length ? fresh : recipes
+    const withPic = base.filter(({ r }) => r.image)
     const forMeal = withPic.filter(({ r }) => meal.cats.includes(r.category))
-    return forMeal.length ? forMeal : withPic.length ? withPic : recipes
+    return forMeal.length ? forMeal : withPic.length ? withPic : base
     // meal.cats is a fresh array each render; its content only changes with the greeting.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recipes, meal.hello])
+  }, [recipes, meal.hello, meals, day])
 
   const [shift, setShift] = useState(0)
   const [rolls, setRolls] = useState(0)
-  const pick = pool.length ? pool[(today() + shift) % pool.length] : null
+  const random = pool.length ? pool[(today() + shift) % pool.length] : null
+  const pick = planned ?? random
   const { r, i } = pick ?? {}
   const name = profile?.username_set && profile.username
 
@@ -80,7 +105,7 @@ export default function HomeHero({ recipes, onOpen, action }) {
           )}
           <div className="p-4 flex items-end gap-3">
             <div className="flex-1 min-w-0">
-              <span className="text-[0.72rem] font-bold text-accent-dk">Today’s pick</span>
+              <span className="text-[0.72rem] font-bold text-accent-dk">{planned ? 'On your plan for today' : 'Today’s pick'}</span>
               <button
                 type="button"
                 onClick={() => onOpen(i)}
@@ -92,7 +117,8 @@ export default function HomeHero({ recipes, onOpen, action }) {
                 <DietMark recipe={r} />
               </div>
             </div>
-            {pool.length > 1 && (
+            {/* No dice on a planned meal: the plan is the choice already. */}
+            {!planned && pool.length > 1 && (
               <button
                 type="button"
                 onClick={deal}
