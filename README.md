@@ -12,6 +12,8 @@ Deployed to GitHub Pages at `/ate/`.
 
 - Save your current inventory and see what you can make with the ingredients you already have at home 
 - Add your own recipes or import from online, this way you can have all recipes in one place 
+- Plan meals on a weekly calendar, tick them off when they're cooked, and shop for the whole week in one go
+- A cooking diary: a month view of what you made, and how often
 - Works offline; local data syncs up the next time you log in
 
 ## Local development

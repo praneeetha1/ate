@@ -25,7 +25,10 @@ const emptyIng = () => ({ amount: '', unit: '', item: '', id: '', pinned: false 
  */
 function withId(ing) {
   if (ing.id && BY_ID.has(ing.id)) return { ...emptyIng(), ...ing, pinned: true }
-  const r = resolveIngredient(ing.item)
+  let r = resolveIngredient(ing.item)
+  // An imported line also carries the model's plain name for it. The rules get
+  // first say; the name is only tried when they can't place the text.
+  if (!r.known && ing.canonical) r = resolveIngredient(ing.canonical)
   return { ...emptyIng(), ...ing, id: r.known ? r.id : '', pinned: false }
 }
 
@@ -196,6 +199,8 @@ export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved 
       if (idx !== i) return ing
       const next = { ...ing, [field]: val }
       // Re-read the match as the name changes — unless you picked one.
+      // The importer's name described the old text, so it goes with it.
+      if (field === 'item') next.canonical = ''
       return field === 'item' && !ing.pinned ? withId({ ...next, id: '' }) : next
     }))
   }

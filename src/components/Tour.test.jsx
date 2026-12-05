@@ -16,6 +16,7 @@ const page = (extra = null) => render(
     <button data-tour="add">Add a recipe</button>
     <div data-tour="recipe">Idli</div>
     <a data-tour="fridge" href="#">Fridge</a>
+    <a data-tour="plan" href="#">Plan</a>
     {extra}
     <Tour />
   </>,
@@ -36,8 +37,8 @@ describe('the tour', () => {
     const { unmount } = page()
     expect(title()).toBe('Today’s pick')
     // The pick card explains opening a recipe, so the plain card stop drops out.
-    expect(screen.getByText('1 of 6')).toBeInTheDocument()
-    for (const next of ['Filters', 'Your recipes', 'Fridge', 'Shopping list', 'Settings']) {
+    expect(screen.getByText('1 of 7')).toBeInTheDocument()
+    for (const next of ['Filters', 'Your recipes', 'Fridge', 'Meal plan', 'Shopping list', 'Settings']) {
       await user.click(screen.getByRole('button', { name: 'Next' }))
       expect(title()).toBe(next)
     }

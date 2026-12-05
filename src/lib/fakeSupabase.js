@@ -23,6 +23,7 @@ const UNIQUE_BY = {
   shopping_list: ['user_id', 'recipe_key'],
   shopping_items: ['user_id', 'item'],
   pantry:        ['user_id', 'item'],
+  meals:         ['user_id', 'day', 'recipe_key'],
   user_recipes:  ['id'],
   lists:         ['id'],
   list_items:    ['list_id', 'recipe_key'],
@@ -31,7 +32,7 @@ const UNIQUE_BY = {
 const EMPTY_DB = () => ({
   profiles: [], favorites: [], ratings: [], notes: [], shopping_list: [],
   shopping_items: [],
-  pantry: [], user_recipes: [], lists: [], list_items: [],
+  pantry: [], user_recipes: [], lists: [], list_items: [], meals: [],
 })
 
 export function createFakeSupabase(seed = {}, spy = f => f) {
@@ -95,13 +96,14 @@ export function createFakeSupabase(seed = {}, spy = f => f) {
     if (out.id === undefined && ['user_recipes', 'lists'].includes(table)) {
       out.id = nextId(table === 'user_recipes' ? 'ur' : table === 'lists' ? 'ls' : 'ac')
     }
-    if (out.id === undefined && ['favorites', 'ratings', 'notes', 'shopping_list', 'pantry', 'list_items'].includes(table)) {
+    if (out.id === undefined && ['favorites', 'ratings', 'notes', 'shopping_list', 'pantry', 'list_items', 'meals'].includes(table)) {
       out.id = ++idCounter
     }
     if (out.created_at === undefined && table !== 'profiles') {
       out.created_at = new Date(Date.now() - (1000 - idCounter)).toISOString()
     }
     if (table === 'shopping_list' && out.checked === undefined) out.checked = []
+    if (table === 'meals' && out.cooked === undefined) out.cooked = false
     if (table === 'shopping_items') {
       if (out.sources === undefined) out.sources = []
       if (out.checked === undefined) out.checked = false
@@ -208,6 +210,8 @@ export function createFakeSupabase(seed = {}, spy = f => f) {
       in(col, val)  { state.filters.push({ col, op: 'in',  val }); return api },
       lt(col, val)  { state.filters.push({ col, op: 'lt',  val }); return api },
       gt(col, val)  { state.filters.push({ col, op: 'gt',  val }); return api },
+      lte(col, val) { state.filters.push({ col, op: 'lte', val }); return api },
+      gte(col, val) { state.filters.push({ col, op: 'gte', val }); return api },
       ilike(col, val) { state.filters.push({ col, op: 'ilike', val }); return api },
       not(col, op, val) { state.filters.push({ col, op: op === 'is' ? 'notIs' : op, val }); return api },
       match(obj) {

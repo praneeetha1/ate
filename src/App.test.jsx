@@ -73,7 +73,7 @@ describe('the bottom nav', () => {
   it('offers the Fridge where Friends used to be', async () => {
     renderApp()
     await waitFor(async () => expect(await tabs()).toContain('Fridge'))
-    expect(await tabs()).toEqual(['Home', 'Search', 'Saved', 'Fridge', 'Profile'])
+    expect(await tabs()).toEqual(['Home', 'Search', 'Saved', 'Plan', 'Fridge', 'Profile'])
   })
 
   it('no longer offers Friends', async () => {

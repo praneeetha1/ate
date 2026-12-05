@@ -132,6 +132,13 @@ const PATHS = {
       <circle cx="9.9" cy="16.8" r="2.3" />
     </>
   ),
+  // A calendar page: the sheet, its two rings, and the line under the header.
+  calendar: (
+    <>
+      <rect x="3.6" y="5" width="16.8" height="15.4" rx="2" />
+      <path d="M3.6 9.8h16.8M8.2 3v4M15.8 3v4" />
+    </>
+  ),
   plus: <path d="M12 4.8v14.4M4.8 12h14.4" />,
   share: (
     <>

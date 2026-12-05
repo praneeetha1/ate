@@ -219,6 +219,43 @@ describe('what each ingredient counts as', () => {
   })
 })
 
+describe("the importer's plain name for a line", () => {
+  const nameBox = i => screen.getByLabelText(`Ingredient ${i} name`)
+  const messy = 'homemade or low-sodium canned chicken stock'
+  const importWith = async ingredients => {
+    h.importRecipe = vi.fn().mockResolvedValue({ recipe: { ...DRAFT, ingredients } })
+    const user = userEvent.setup()
+    renderModal()
+    await user.type(box(), 'https://example.com/soup')
+    await user.click(importBtn())
+    await waitFor(() => expect(nameBox(1)).not.toHaveValue(''))
+    return user
+  }
+
+  it('places a line the rules cannot read, and is saved as the id only', async () => {
+    const user = await importWith([{ amount: '4', unit: 'cup', item: messy, canonical: 'chicken stock' }])
+    expect(screen.getByText(/counts as/i)).toHaveTextContent('Counts as chicken broth')
+
+    await user.click(screen.getByRole('button', { name: /save recipe/i }))
+    await waitFor(() => expect(h.client.__db.user_recipes).toHaveLength(1))
+    const saved = h.client.__db.user_recipes[0].ingredients[0]
+    expect(saved).toMatchObject({ item: messy, id: 'chicken broth' })
+    expect(saved).not.toHaveProperty('canonical')
+  })
+
+  it('never overrides a line the rules can read', async () => {
+    await importWith([{ amount: '1', unit: '', item: 'lemon', canonical: 'chicken stock' }])
+    expect(screen.getByText(/counts as/i)).toHaveTextContent('Counts as lemon')
+  })
+
+  it('is dropped once the line is retyped', async () => {
+    const user = await importWith([{ amount: '4', unit: 'cup', item: messy, canonical: 'chicken stock' }])
+    await user.clear(nameBox(1))
+    await user.type(nameBox(1), 'ragi flour')
+    expect(screen.getByText(/not in the ingredient list yet/i)).toBeInTheDocument()
+  })
+})
+
 describe('step photos from an imported page', () => {
   const withPhotos = {
     ...DRAFT,

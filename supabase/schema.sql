@@ -249,6 +249,8 @@ begin
   delete from public.list_items    where recipe_key = key;
   delete from public.ratings       where recipe_key = key;
   delete from public.notes         where recipe_key = key;
+  -- Plans go with the recipe; what was already cooked is history and stays.
+  delete from public.meals         where recipe_key = key and not cooked;
   return old;
 end;
 $$;
@@ -341,3 +343,30 @@ create policy "Users can manage own pantry"
   with check (auth.uid() = user_id);
 
 create index if not exists pantry_user_idx on public.pantry (user_id);
+
+
+-- ── meals ─────────────────────────────────────────────────────
+-- The plan and the diary: a recipe on a day, cooked or not yet. See
+-- migrations/015_meals.sql for why it is shaped this way.
+create table if not exists public.meals (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  day         date not null,
+  recipe_key  text not null,
+  recipe_name text not null default '',
+  cooked      boolean not null default false,
+  created_at  timestamptz default now(),
+  -- Also the index every read uses: one user's rows over a range of days.
+  unique (user_id, day, recipe_key),
+  constraint meals_key_len  check (length(recipe_key) between 1 and 64),
+  constraint meals_name_len check (length(recipe_name) <= 200)
+);
+
+alter table public.meals enable row level security;
+
+-- Owner-only, like the pantry: what you ate is not part of a public profile.
+drop policy if exists "Users can manage own meals" on public.meals;
+create policy "Users can manage own meals"
+  on public.meals for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

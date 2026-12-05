@@ -24,6 +24,9 @@ import Icon from './Icon'
 import PantryMark from './PantryMark'
 import { usePantry } from '../context/PantryContext'
 import { pantryFit } from '../utils/pantry'
+import { useMeals } from '../context/MealsContext'
+import PlanSheet from './PlanSheet'
+import { dayInSentence } from '../utils/days'
 
 export default function RecipeModal({ recipe, recipeKey, editable = false, onClose }) {
   const { favorites, toggleFav, ratings, setRating, notes, setNote, shoppingItems,
@@ -37,6 +40,8 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
   const [sharing,     setSharing]     = useState(false)
   const [cooking,     setCooking]     = useState(false)
   const [shopPlan,    setShopPlan]    = useState(null)
+  const [planning,    setPlanning]    = useState(false)
+  const { mealsEnabled, today, cookHistory, plannedFor, markCooked } = useMeals()
 
   /**
    * Someone else's recipe, opened from a shared link.
@@ -87,7 +92,7 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
   }
 
   // Stand the trap down while the edit dialog is stacked on top of this one.
-  const { titleId, backdropProps, panelProps } = useDialog({ onClose, enabled: !editing && !cooking && !shopPlan })
+  const { titleId, backdropProps, panelProps } = useDialog({ onClose, enabled: !editing && !cooking && !shopPlan && !planning })
 
   /**
    * Pull down to close, like a sheet: at the top of the recipe, dragging down
@@ -154,6 +159,8 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
   )
   const resumeAt = session?.index || 0
   const isFav   = favorites.has(recipeKey)
+  const history = cookHistory(recipeKey)
+  const planned = plannedFor(recipeKey)
   const inList  = recipeInShopping(shoppingItems, recipeKey)
   // The servings the whole recipe went on the list at; null if it's only
   // there line by line, or not at all.
@@ -355,8 +362,18 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
       />
     )}
     {cooking && (
-      <CookMode recipe={recipe} recipeKey={recipeKey} scale={scale} onClose={() => setCooking(false)} />
+      <CookMode
+        recipe={recipe}
+        recipeKey={recipeKey}
+        scale={scale}
+        onClose={() => setCooking(false)}
+        // Finishing is the clearest "I made this" there is. Only your own
+        // recipes and the catalog: a stranger's shared recipe has no stable
+        // key in your diary until you copy it.
+        onFinish={mealsEnabled && !isSomeoneElses ? () => markCooked(recipeKey, recipe) : undefined}
+      />
     )}
+    {planning && <PlanSheet recipe={recipe} recipeKey={recipeKey} onClose={() => setPlanning(false)} />}
     <div
       className="fixed inset-0 bg-[rgba(60,35,15,0.55)] backdrop-blur-[3px] z-[500] flex items-start justify-center p-4 sm:p-8 overflow-y-auto"
       // No rubber-band at the top: the pull-to-close gesture owns that drag.
@@ -411,6 +428,20 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
               </div>
             </div>
           </div>
+          {/* What the diary and the plan know about this recipe. Quiet, one
+              line, and only when there's something to say. */}
+          {mealsEnabled && !recipe.hidden && (history.count > 0 || planned.length > 0) && (
+            <p className="mt-2.5 text-[0.78rem] text-muted flex flex-wrap gap-x-3">
+              {history.count > 0 && (
+                <span>Cooked {history.count === 1 ? 'once' : `${history.count} times`} · last made {dayInSentence(history.last, today)}</span>
+              )}
+              {planned.length > 0 && (
+                <button type="button" onClick={() => setPlanning(true)} className="font-bold text-accent-dk underline underline-offset-2">
+                  Planned for {dayInSentence(planned[0], today)}{planned.length > 1 ? ` +${planned.length - 1}` : ''}
+                </button>
+              )}
+            </p>
+          )}
           {/* Actions get their own row: beside the title they squeezed it to
               a few words a line on a phone. A retired recipe offers none of
               them — only close, which stays up top. */}
@@ -500,7 +531,9 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
                   you'd want to read first. Three states: add, update to the
                   servings now picked, or take it off again. */}
               <button
-                className={`order-first flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[44px] px-4 rounded-full border-2 border-ink text-[0.85rem] font-bold shadow-pop press transition-colors ${
+                // Its own row on phones, so the round buttons (up to four) sit
+                // together below it instead of one wrapping alone.
+                className={`order-first basis-full sm:basis-auto inline-flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[44px] px-4 rounded-full border-2 border-ink text-[0.85rem] font-bold shadow-pop press transition-colors ${
                   !inList && !haveAll ? 'bg-accent text-ink' : 'bg-card text-ink hover:bg-paper'
                 }`}
                 onClick={() => {
@@ -525,6 +558,14 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
                 {!inList ? 'Add to shopping list'
                   : listScale === scale ? 'On shopping list' : `Update list to ${(recipe.servings || 1) * scale} servings`}
               </button>
+              {mealsEnabled && !isSomeoneElses && (
+                <button
+                  className={`${iconBtn} ${planned.length ? 'text-accent-dk' : 'text-ink'}`}
+                  onClick={() => setPlanning(true)}
+                  aria-label={`Plan ${recipe.name} for a day`}
+                  title="Plan a day"
+                ><Icon name="calendar" size={19} /></button>
+              )}
               <button
                 className={`${iconBtn} text-ink`}
                 onClick={handleShare}

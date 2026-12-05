@@ -56,7 +56,7 @@ Schema:
   "name": string,
   "category": one of ${JSON.stringify(CATEGORIES)},
   "dietary": array of any of ["vegetarian","vegan","gluten-free","dairy-free"],
-  "ingredients": [{ "amount": string, "unit": string, "item": string }],
+  "ingredients": [{ "amount": string, "unit": string, "item": string, "canonical": string }],
   "steps": [string],
   "timeMinutes": number or null,
   "activeMinutes": number or null,
@@ -74,6 +74,14 @@ Rules:
 - amount is digits only, as written: "2", "1/2", "1 1/2". Empty string if none.
 - unit is a single word: cup, tablespoon, teaspoon, g, ml, clove. Empty if none.
 - item is the ingredient alone, without its quantity.
+- canonical is the plain name of the food you would look for in a shop:
+  lowercase, singular, in the recipe's own word for it (do not translate), with
+  no quantity, size, brand, preparation or "optional". Keep any word that makes
+  it a different purchase: "tomato paste", "sour cream", "ground beef",
+  "basmati rice" and "green chili" stay as they are. For "A or B", name A.
+  "2 large ripe tomatoes, finely chopped" -> "tomato".
+  "homemade or low-sodium canned chicken stock" -> "chicken stock".
+  "boneless, skinless chicken thighs" -> "chicken thigh".
 - steps are the method in order, one sentence or more each, plain text.
 - timeMinutes is the total from start to serving, INCLUDING marinating,
   soaking, fermenting, chilling and rising. activeMinutes is only the hands-on
@@ -237,7 +245,13 @@ function normalize(raw: any, sourceUrl: string | null) {
   }
 
   const ingredients = (Array.isArray(raw?.ingredients) ? raw.ingredients : [])
-    .map((i: any) => ({ amount: str(i?.amount), unit: str(i?.unit), item: str(i?.item) }))
+    .map((i: any) => {
+      // The model's plain name for the line. Only a hint: the client tries its
+      // own rules on `item` first and falls back to this when they can't place
+      // it, and it is never stored.
+      const canonical = str(i?.canonical).toLowerCase().slice(0, 80)
+      return { amount: str(i?.amount), unit: str(i?.unit), item: str(i?.item), ...(canonical ? { canonical } : {}) }
+    })
     .filter((i: any) => i.item)
 
   const steps = (Array.isArray(raw?.steps) ? raw.steps : [])

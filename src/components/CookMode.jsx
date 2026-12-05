@@ -124,7 +124,7 @@ function ingredientsIn(step, labelled, pinned) {
   return mentioned.filter(l => !pinnedNames.has(l.name) || pinned.has(l.line))
 }
 
-export default function CookMode({ recipe, recipeKey, scale = 1, onClose }) {
+export default function CookMode({ recipe, recipeKey, scale = 1, onClose, onFinish }) {
   const steps = recipe.steps || []
   const last  = steps.length + 1
   const saved = useMemo(() => loadCookSession(recipeKey, recipe), [recipeKey, recipe])
@@ -212,6 +212,8 @@ export default function CookMode({ recipe, recipeKey, scale = 1, onClose }) {
   function finish() {
     save(recipeKey, null)
     onClose()
+    // After closing, so the diary's toast lands on the recipe, not under cook mode.
+    onFinish?.()
   }
 
   // Swipe left for the next step, right for the previous one. Pointer events,

@@ -38,6 +38,9 @@ function stops(signedIn) {
     { at: 'fridge',   title: 'Fridge',        text: signedIn
       ? 'Mark what you have. Home then shows what you can make, and what you’re out of goes on your list in a tap.'
       : 'Sign in, mark what you have, and recipes show what you’re missing.' },
+    { at: 'plan',     title: 'Meal plan',     text: signedIn
+      ? 'Put recipes on days, tick them off when they’re made, and shop for the whole week in one go.'
+      : 'Sign in to plan your week and keep a diary of what you’ve cooked.' },
     { at: 'cart',     title: 'Shopping list', text: 'What a recipe is missing goes here in one tap. Tick things off and they’re back in your fridge.' },
     { at: 'settings', title: 'Settings',      text: 'Dark mode, text size, which starter recipes you see, and this tour again.' },
   ]

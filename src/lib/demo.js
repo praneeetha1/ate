@@ -1,5 +1,6 @@
 import RECIPES from '../data/recipes.json'
 import { createFakeSupabase, fakeSession } from './fakeSupabase'
+import { addDays, todayYmd } from '../utils/days'
 
 /**
  * Dev-only demo mode: the app as a signed-in cook, against an in-memory
@@ -47,6 +48,13 @@ export function createDemoSupabase() {
       steps: ['Boil the tomatoes with the water.', 'Crush the pepper and cumin, add them, and simmer for 10 minutes.'],
       time_minutes: 20, servings: 3,
     }],
+    // A few days either side of today, so the plan and the diary have something to show.
+    meals: [
+      [-3, 'Poha', true], [-2, 'Butter Chicken', true], [-1, 'Poha', true],
+      [0, 'Poha', false], [1, 'Chicken Biryani (One-Pot)', false], [3, 'Fruit Custard', false],
+    ].filter(([, n]) => key(n) !== '-1').map(([offset, name, cooked]) => ({
+      user_id: UID, day: addDays(todayYmd(), offset), recipe_key: key(name), recipe_name: name, cooked,
+    })),
     lists: [{ id: 'demo-l1', user_id: UID, name: 'Weekend' }],
     list_items: [{ list_id: 'demo-l1', recipe_key: key('Chicken Biryani (One-Pot)') }],
   })
