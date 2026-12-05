@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useCallback, useState } from 'react'
 import { useApp } from '../context/AppContext'
 import { useDialog } from '../hooks/useDialog'
 import { CATALOG_CATEGORIES } from '../utils/recipe'
@@ -48,12 +48,21 @@ function positiveInt(value) {
 export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved }) {
   const { createUserRecipe, updateUserRecipe, userRecipes } = useApp()
   const { user } = useAuth()
-  const { titleId, backdropProps, panelProps } = useDialog({ onClose })
+  // Closing with something typed asks first. `touched` flips on any input in
+  // the form or a finished import; a save closes without asking.
+  const touched = useRef(false)
+  const requestClose = useCallback(() => {
+    if (touched.current && !window.confirm('Discard this recipe?')) return
+    onClose()
+  }, [onClose])
+  const { titleId, backdropProps, panelProps } = useDialog({ onClose: requestClose })
 
   const isEdit = !!recipe
 
   const [name,     setName]     = useState(recipe?.name ?? '')
-  const [category, setCategory] = useState(recipe?.category ?? CATALOG_CATEGORIES[0])
+  // No default: the first category alphabetically is "Bread & Baking", and a
+  // silent default filed every quick recipe there.
+  const [category, setCategory] = useState(recipe?.category ?? '')
   const [dietary,  setDietary]  = useState(recipe?.dietary ?? [])
   const [time,     setTime]     = useState(
     recipe?.timeMinutes ?? recipe?.time_minutes ?? '' ,
@@ -88,6 +97,7 @@ export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved 
    * editable, and nothing is written until Save.
    */
   function applyDraft(draft) {
+    touched.current = true
     setName(draft.name ?? '')
     if (draft.category) setCategory(draft.category)
     setDietary(draft.dietary ?? [])
@@ -242,7 +252,10 @@ export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved 
     const cleanSteps = kept.map(p => p.text)
     const cleanImages = kept.map(p => p.image)
 
+    if (uploading)          { setError('Wait for the photo to finish uploading'); return }
+    if (importing)          { setError('Wait for the import to finish'); return }
     if (!cleanName)         { setError('Recipe name is required'); return }
+    if (!category)          { setError('Pick a category'); return }
     if (cleanName.length > MAX_NAME) { setError(`Recipe name must be ${MAX_NAME} characters or fewer`); return }
     if (!cleanIngs.length)  { setError('Add at least one ingredient'); return }
     if (!cleanSteps.length) { setError('Add at least one step'); return }
@@ -325,13 +338,13 @@ export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved 
           </h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close"
             className="bg-paper border-2 border-ink rounded-full w-8 h-8 text-muted flex items-center justify-center hover:bg-warm-tan hover:text-ink transition-all text-lg leading-none focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
           >×</button>
         </div>
 
-        <form onSubmit={handleSave} className="p-5 flex flex-col gap-5">
+        <form onSubmit={handleSave} onChange={() => { touched.current = true }} className="p-5 flex flex-col gap-5">
 
           {/* Import first, because typing a recipe in by hand is the thing
               nobody does twice. Only when creating: re-importing over a recipe
@@ -431,6 +444,7 @@ export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved 
                 onChange={e => setCategory(e.target.value)}
                 className={inputCls + ' cursor-pointer'}
               >
+                <option value="">Choose…</option>
                 {CATALOG_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
@@ -667,7 +681,7 @@ export default function CreateRecipeModal({ recipe, onClose, onCreated, onSaved 
           <div className="flex gap-3 pt-1 border-t border-ink">
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               className="flex-1 border-2 border-ink rounded-xl py-3 text-[0.9rem] font-bold text-muted hover:bg-paper transition-all"
             >Cancel</button>
             <button

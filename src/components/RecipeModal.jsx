@@ -207,8 +207,11 @@ export default function RecipeModal({ recipe, recipeKey, editable = false, onClo
     function onDown(e) {
       if (listsRef.current && !listsRef.current.contains(e.target)) setShowLists(false)
     }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
+    // Capture phase: the dialog panel stops mousedown from bubbling (so the
+    // backdrop doesn't close it), which also kept this listener from ever
+    // hearing a tap inside the modal.
+    document.addEventListener('pointerdown', onDown, true)
+    return () => document.removeEventListener('pointerdown', onDown, true)
   }, [showLists])
 
   function handleNoteChange(e) {

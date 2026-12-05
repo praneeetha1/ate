@@ -287,7 +287,7 @@ export default function Search({ onOpen }) {
                 : 'Nothing uses all of those. Try removing an ingredient.'}
             </p>
             <button
-              onClick={() => (mode === 'name' ? setNameQuery('') : setSelectedIngs([]))}
+              onClick={() => { if (mode === 'name') setNameQuery(''); else { setSelectedIngs([]); setIngResults(null) } }}
               className="mt-5 border-2 border-ink bg-card text-ink rounded-full px-4 py-1.5 text-[0.8rem] font-bold shadow-pop press hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink transition-colors"
             >{mode === 'name' ? 'Clear search' : 'Clear ingredients'}</button>
           </div>

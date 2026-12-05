@@ -215,10 +215,20 @@ create policy "Users can manage own user_recipes"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
+-- No public SELECT policy: a shared link reads one row through shared_recipe()
+-- (migration 016), so the table can't be listed with the anon key.
 drop policy if exists "Public can view public user_recipes" on public.user_recipes;
-create policy "Public can view public user_recipes"
-  on public.user_recipes for select
-  using (auth.uid() = user_id or public.is_public_profile(user_id));
+
+create or replace function public.shared_recipe(rid uuid)
+returns setof public.user_recipes
+language sql stable security definer
+set search_path = public
+as $$
+  select * from public.user_recipes
+  where id = rid and public.is_public_profile(user_id);
+$$;
+revoke all on function public.shared_recipe(uuid) from public;
+grant execute on function public.shared_recipe(uuid) to anon, authenticated;
 
 create index if not exists user_recipes_user_created
   on public.user_recipes (user_id, created_at desc);

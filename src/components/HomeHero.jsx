@@ -31,7 +31,7 @@ const RECENT_DAYS = 5
 export default function HomeHero({ recipes, onOpen, action }) {
   const profile = useAuth()?.profile
   const { userRecipes } = useApp()
-  const { meals, today: day } = useMeals()
+  const { meals, today: day, mealsEnabled, mealsReady } = useMeals()
   const meal = mealNow(new Date().getHours())
 
   // Something planned for today and not yet cooked wins over a random pick:
@@ -60,7 +60,9 @@ export default function HomeHero({ recipes, onOpen, action }) {
   const [shift, setShift] = useState(0)
   const [rolls, setRolls] = useState(0)
   const random = pool.length ? pool[(today() + shift) % pool.length] : null
-  const pick = planned ?? random
+  // Hold the card until the diary is in, rather than flashing a random pick
+  // and swapping it for tonight's plan a moment later.
+  const pick = mealsEnabled && !mealsReady ? null : planned ?? random
   const { r, i } = pick ?? {}
   const name = profile?.username_set && profile.username
 

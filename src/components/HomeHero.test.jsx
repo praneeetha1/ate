@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { createMockSupabase, fakeSession } from '../test/supabaseMock'
 
@@ -71,7 +71,9 @@ describe('HomeHero and the plan', () => {
 
   it('falls back to the whole pool when everything was cooked recently', async () => {
     renderHero([meal('2026-11-18', 'u_r1', true), meal('2026-11-19', 'u_r2', true)])
-    expect(await screen.findByText('Today’s pick')).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Surprise me/ })).toBeTruthy()
+    // The card is held blank while the diary loads; let auth and the diary settle first.
+    await act(() => new Promise(r => setTimeout(r, 50)))
+    expect(await screen.findByRole('button', { name: /Surprise me/ })).toBeTruthy()
+    expect(screen.getByText('Today’s pick')).toBeTruthy()
   })
 })

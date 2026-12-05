@@ -840,7 +840,19 @@ export function AppProvider({ children }) {
       supabase.from('user_recipes').delete().match({ id, user_id: uid }),
       'Could not delete recipe.',
     )
-    if (ok) commit(purge)
+    if (ok) {
+      // The server trigger cleans the old recipe-keyed table, not the
+      // item-keyed one; those rows are ours to trim or drop.
+      const keep = [], drop = []
+      for (const [item, row] of dataRef.current.shoppingItems) {
+        const trimmed = withoutRecipe(row, key)
+        if (trimmed === row) continue
+        if (trimmed) keep.push(trimmed); else drop.push(item)
+      }
+      commit(purge)
+      upsertRows(keep)
+      deleteRows(drop)
+    }
     return ok
   }
 

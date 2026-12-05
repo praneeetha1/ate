@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import RecipeCard from '../components/RecipeCard'
 import CreateRecipeModal from '../components/CreateRecipeModal'
 import { applyFilters, VISIBLE_CATALOG } from '../utils/recipe'
@@ -10,10 +10,10 @@ import { recipeUses } from '../utils/readiness'
 import PantryFit from '../components/PantryFit'
 import Icon from '../components/Icon'
 import FilterSheet, { activeFilterChips } from '../components/FilterSheet'
-import Tour from '../components/Tour'
+import Tour, { tourRequested } from '../components/Tour'
 import { StarterChoice, useStarterRecipes, isReturning } from '../components/StarterRecipes'
 import { useAuth } from '../context/AuthContext'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import HomeHero, { CategoryJump, courseId } from '../components/HomeHero'
 import { CategoryDoodle } from '../components/Sketch'
 
@@ -33,6 +33,22 @@ export default function Home({ onOpen }) {
   const { chosen: startersChosen, catalog } = useStarterRecipes()
   const returning = isReturning(useAuth()?.user)
   const { pantryEnabled, pantryReady, pantryState, pantry, stateOf } = usePantry()
+
+  // Settings → "Show the tour again" also works while the starter card is up.
+  const [tourWanted, setTourWanted] = useState(tourRequested)
+  useEffect(() => {
+    const on = () => setTourWanted(true)
+    window.addEventListener('ate:tour', on)
+    return () => window.removeEventListener('ate:tour', on)
+  }, [])
+
+  // The header's + opens the form from any page: it lands here as ?new=1.
+  const [params, setParams] = useSearchParams()
+  useEffect(() => {
+    if (params.get('new') === null) return
+    setShowCreateModal(true)
+    setParams({}, { replace: true })
+  }, [params, setParams])
 
   const { diet: dietFilter, time: timeFilter, noPlanAhead } = filters
   const filtered = useMemo(
@@ -169,9 +185,8 @@ export default function Home({ onOpen }) {
         </div>
       )}
 
-      {startersChosen || returning
-        ? <Tour />
-        : <StarterChoice />}
+      {(startersChosen || returning || tourWanted) && <Tour />}
+      {!(startersChosen || returning) && <StarterChoice />}
 
       {/* What's narrowing the list, each removable without reopening the sheet. */}
       {chips.length > 0 && (

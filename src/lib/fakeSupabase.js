@@ -240,6 +240,14 @@ export function createFakeSupabase(seed = {}, spy = f => f) {
 
   const client = {
     from: spy(table => builder(table)),
+    /** The one function the client calls (migration 016): a shared recipe by id. */
+    rpc: spy((fn, args) => {
+      if (fn !== 'shared_recipe') throw new Error(`fake: unknown rpc "${fn}"`)
+      const b = builder('user_recipes').eq('id', args.rid)
+      const owner = db.user_recipes.find(r => r.id === args.rid)?.user_id
+      const priv = db.profiles.find(p => p.id === owner)?.is_private
+      return priv ? b.eq('id', '__private__') : b
+    }),
 
     auth: {
       getSession: spy(() => Promise.resolve({ data: { session }, error: null })),

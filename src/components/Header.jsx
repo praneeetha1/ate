@@ -79,6 +79,12 @@ export default function Header() {
           earns it a place: how much is left to buy, visible from anywhere,
           which a nav tab can't tell you. Without anything outstanding it's a
           plain shortcut and stays quiet. */}
+      <Link
+        to="/?new=1"
+        aria-label="New recipe"
+        title="New recipe"
+        className="absolute right-[3.6rem] top-1/2 -translate-y-1/2 w-9 h-9 grid place-items-center rounded-full text-ink hover:text-accent-dk hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+      ><Icon name="plus" size={20} strokeWidth={2.6} /></Link>
       <NavLink
         to="/shopping"
         aria-label={toBuy

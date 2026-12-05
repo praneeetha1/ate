@@ -14,8 +14,14 @@ import {
   addDays, dayInSentence, dayName, isDay, lastPlannable, parseYmd, rangeLabel, shortDate, ymd,
 } from '../utils/days'
 
-/** Monday of the week a day falls in. Weeks start on Monday, as Indian calendars do. */
+/** Monday of the week a day falls in — for the calendar's column headings. */
 export const weekStart = day => addDays(day, -((parseYmd(day).getDay() + 6) % 7))
+/**
+ * The default week: yesterday, today and five days ahead. A Monday-first
+ * week left a Sunday with nothing to plan, and today buried under six days
+ * that had passed; yesterday stays so last night's meal is one tap to log.
+ */
+export const thisWeek = today => addDays(today, -1)
 const monthStart = day => `${day.slice(0, 7)}-01`
 const addMonths = (first, n) => { const d = parseYmd(first); d.setMonth(d.getMonth() + n); return ymd(d) }
 
@@ -59,7 +65,7 @@ export default function Plan({ onOpen }) {
     )
   }
 
-  const from = week ?? weekStart(today)
+  const from = week ?? thisWeek(today)
   const first = month ?? monthStart(today)
   const last = lastPlannable(today)
 
@@ -84,13 +90,13 @@ export default function Plan({ onOpen }) {
       ) : view === 'week' ? (
         <>
           <Stepper
-            label={from === weekStart(today) ? 'This week' : rangeLabel(from, addDays(from, 6))}
-            sub={from === weekStart(today) ? rangeLabel(from, addDays(from, 6)) : ''}
+            label={from === thisWeek(today) ? 'This week' : rangeLabel(from, addDays(from, 6))}
+            sub={from === thisWeek(today) ? rangeLabel(from, addDays(from, 6)) : ''}
             onPrev={() => setWeek(addDays(from, -7))}
             onNext={() => setWeek(addDays(from, 7))}
             prevOff={addDays(from, -1) < firstDay}
             nextOff={addDays(from, 7) > last}
-            onReset={from !== weekStart(today) ? () => setWeek(null) : null}
+            onReset={from !== thisWeek(today) ? () => setWeek(null) : null}
             resetLabel="This week"
             unit="week"
           />

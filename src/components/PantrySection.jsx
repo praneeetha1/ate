@@ -151,6 +151,11 @@ export default function PantrySection({ headingId = 'pantry-heading' }) {
     setOpen(null)
   }
 
+  function remove(item, was) {
+    choose(item, 'unknown')
+    showToast(`Removed ${item}`, 'info', { actions: [{ label: 'Undo', onClick: () => setPantryState(item, was) }] })
+  }
+
   /**
    * A short, ranked list rather than the whole vocabulary.
    *
@@ -409,7 +414,7 @@ export default function PantrySection({ headingId = 'pantry-heading' }) {
                           ))}
                           <button
                             type="button"
-                            onClick={() => choose(item, 'unknown')}
+                            onClick={() => remove(item, state)}
                             aria-label={`Stop tracking ${item}`}
                             className="ml-auto inline-flex items-center gap-1 min-h-[36px] px-3 rounded-full text-[0.8rem] font-bold text-heart hover:bg-card focus:outline-none focus-visible:ring-2 focus-visible:ring-ink"
                           ><Icon name="close" size={12} strokeWidth={3} />Remove</button>

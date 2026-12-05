@@ -18,7 +18,7 @@ const { MealsProvider }      = await import('../context/MealsContext')
 const { AuthProvider }       = await import('../context/AuthContext')
 const { ToastProvider }      = await import('../context/ToastContext')
 
-// Friday 20 Nov 2026, mid-morning. The week shown is Mon 16 – Sun 22.
+// Friday 20 Nov 2026, mid-morning. The week shown is Thu 19 (yesterday) – Wed 25.
 const NOW = new Date(2026, 10, 20, 10, 0)
 const TODAY = '2026-11-20'
 
@@ -79,7 +79,7 @@ describe('the meal plan', () => {
     expect(screen.queryByRole('region', { name: /^Today/ })).toBeNull()
   })
 
-  it('shows Monday to Sunday of this week, with today marked', async () => {
+  it('shows yesterday, today and five days ahead, with today marked', async () => {
     renderPlan()
     const today = await day('Today')
     expect(today).toBeInTheDocument()
@@ -141,8 +141,8 @@ describe('the meal plan', () => {
   })
 
   it('keeps a deleted recipe in the diary under the name it had', async () => {
-    renderPlan({ meals: [meal('2026-11-18', 'u_gone', true, 'Grandma’s Rasam')] })
-    const wed = await day('Wed')
+    renderPlan({ meals: [meal('2026-11-19', 'u_gone', true, 'Grandma’s Rasam')] })
+    const wed = await day('Yesterday')
     expect(within(wed).getByText('Grandma’s Rasam')).toBeInTheDocument()
     expect(within(wed).getByText('Recipe deleted')).toBeInTheDocument()
     expect(within(wed).queryByRole('button', { name: 'Grandma’s Rasam' })).toBeNull()
@@ -301,13 +301,13 @@ describe('planning from a recipe', () => {
 describe('a cooked meal', () => {
   it('can only move to a day that has happened', async () => {
     const user = userEvent.setup()
-    renderPlan({ meals: [meal('2026-11-18', 'u_r1', true)] })
-    await user.click(within(await day('Wed')).getByRole('button', { name: /Move Dal Tadka/ }))
+    renderPlan({ meals: [meal('2026-11-19', 'u_r1', true)] })
+    await user.click(within(await day('Yesterday')).getByRole('button', { name: /Move Dal Tadka/ }))
     const box = screen.getByLabelText('New date')
     await user.clear(box)
     await user.type(box, '2026-11-21')
     await user.click(screen.getByRole('button', { name: 'Move' }))
     expect(screen.getByRole('alert')).toHaveTextContent(/day that has happened/)
-    expect(rows()).toEqual([{ day: '2026-11-18', recipe_key: 'u_r1', cooked: true }])
+    expect(rows()).toEqual([{ day: '2026-11-19', recipe_key: 'u_r1', cooked: true }])
   })
 })

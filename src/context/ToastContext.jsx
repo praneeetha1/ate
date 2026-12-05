@@ -21,7 +21,17 @@ export function ToastProvider({ children }) {
    */
   const showToast = useCallback((message, type = 'error', { actions } = {}) => {
     const id = ++idRef.current
-    setToasts(prev => [...prev, { id, message, type, actions }])
+    // Two at most: a third stacked over the buttons it was reporting on, and
+    // two Undos at once is one too many to tell apart.
+    setToasts(prev => {
+      const next = [...prev, { id, message, type, actions }]
+      while (next.length > 2) {
+        const old = next.shift()
+        clearTimeout(timersRef.current.get(old.id))
+        timersRef.current.delete(old.id)
+      }
+      return next
+    })
     const timer = setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id))
       timersRef.current.delete(id)

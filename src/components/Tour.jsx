@@ -7,6 +7,14 @@ import { isReturning } from './StarterRecipes'
 
 const KEY = 'seen_welcome'
 const EVENT = 'ate:tour'
+// Set by Settings, read by whichever Home renders next: the event alone was
+// lost whenever the tour wasn't mounted yet (another page, or the starter
+// card still showing).
+const RESTART = 'ate:tour:restart'
+
+export function tourRequested() {
+  try { return sessionStorage.getItem(RESTART) === '1' } catch { return false }
+}
 
 /**
  * Seen once per account on this device; a guest who finished it counts for
@@ -21,6 +29,7 @@ export function hasSeenWelcome(uid) {
 export function resetWelcome(uid) {
   saveSlice(scopeFor(uid), KEY, false)
   saveSlice(scopeFor(null), KEY, false)
+  try { sessionStorage.setItem(RESTART, '1') } catch { /* storage blocked */ }
   window.dispatchEvent(new Event(EVENT))
 }
 
@@ -57,7 +66,7 @@ export default function Tour() {
   const { user } = useAuth()
   const uid = user?.id
   // A returning account has seen it, just not on this device.
-  const [open, setOpen] = useState(() => !hasSeenWelcome(uid) && !isReturning(user))
+  const [open, setOpen] = useState(() => tourRequested() || (!hasSeenWelcome(uid) && !isReturning(user)))
   const [steps, setSteps] = useState([])
   const [i, setI] = useState(0)
   const [rect, setRect] = useState(null)
@@ -71,6 +80,7 @@ export default function Tour() {
   // Which stops exist on this screen, worked out once the page has rendered.
   useEffect(() => {
     if (open) {
+      try { sessionStorage.removeItem(RESTART) } catch { /* storage blocked */ }
       const here = stops(!!uid).filter(s => target(s.at))
       setSteps(here.some(s => s.at === 'pick') ? here.filter(s => s.at !== 'recipe') : here)
     }

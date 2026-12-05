@@ -118,10 +118,10 @@ export default function App() {
     }
 
     let cancelled = false
+    // One row by id through a function (migration 016): the table itself is
+    // not readable to the public, so recipes can't be listed.
     supabase
-      .from('user_recipes')
-      .select('*')
-      .eq('id', u)
+      .rpc('shared_recipe', { rid: u })
       .maybeSingle()
       .then(({ data, error }) => {
         if (cancelled) return

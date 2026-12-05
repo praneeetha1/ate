@@ -53,9 +53,12 @@ export function saveSlice(scope, slice, value) {
   }
 }
 
+/** Every slice a scope can hold, including ones that never had a legacy key. */
+const SLICES = [...Object.keys(LEGACY_KEYS), 'shopping_items']
+
 export function clearScope(scope) {
   try {
-    for (const slice of Object.keys(LEGACY_KEYS)) {
+    for (const slice of SLICES) {
       localStorage.removeItem(fullKey(scope, slice))
     }
   } catch {
