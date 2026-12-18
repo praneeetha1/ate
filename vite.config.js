@@ -57,9 +57,9 @@ function stripHiddenRecipes() {
 
 export default defineConfig({
   plugins: [react(), stripHiddenRecipes()],
-  // Vercel serves from the domain root and sets VERCEL=1 while building;
-  // GitHub Pages serves from /ate/.
-  base: process.env.VERCEL ? '/' : '/ate/',
+  // Vercel (VERCEL=1) and Cloudflare Pages (CF_PAGES=1) serve from the
+  // domain root; GitHub Pages serves from /ate/.
+  base: process.env.VERCEL || process.env.CF_PAGES ? '/' : '/ate/',
   test: {
     environment: 'jsdom',
     globals: true,
