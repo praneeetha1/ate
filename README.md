@@ -1,4 +1,4 @@
-# ate. 🍳
+# ate. (what to make?)
 
 A recipe app for when you dont know what to make and dont know what all you even have at home.
 
